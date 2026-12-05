@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taquilla · tu armario en 3D</title>
+  <meta name="description" content="Sube fotos de tu ropa y combínala sobre un maniquí 3D.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#e8e1d3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/estilos.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="./" aria-label="Taquilla, inicio">
+      <svg class="marca__logo" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M12 6.5a2 2 0 1 1 2-2M12 6.5V8m0 0-9 6.5c-.9.7-.4 2 .7 2h16.6c1.1 0 1.6-1.3.7-2L12 8"/></svg>
+      <span class="marca__texto"><strong>TAQUILLA</strong><small>Guardado en este dispositivo</small></span>
+    </a>
+    <h1 class="oculto">Taquilla, tu armario en 3D</h1>
+    <div class="look" aria-label="Conjunto actual">
+      <button class="btn-icono" id="conjAnterior" type="button" aria-label="Conjunto anterior"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M10 3 5 8l5 5"/></svg></button>
+      <input class="look__nombre" id="conjNombre" maxlength="24" aria-label="Nombre del conjunto" autocomplete="off">
+      <span class="look__cuenta" id="conjCuenta"></span>
+      <button class="btn-icono" id="conjSiguiente" type="button" aria-label="Conjunto siguiente"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m6 3 5 5-5 5"/></svg></button>
+      <span class="pildora" id="estadoEquipo">Look completo</span>
+    </div>
+    <div class="barra__acciones">
+      <button class="btn" id="conjGuardar" type="button">Guardar look</button>
+      <button class="btn-primario" id="btnSubir" type="button">Subir prenda</button>
+      <span class="barra__divisor" aria-hidden="true"></span>
+      <button class="btn-cuenta" id="btnCuenta" type="button" aria-label="Entrar o crear cuenta">
+        <svg id="iconoCuenta" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5"/></svg>
+        <span id="cuentaInicial" hidden></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel equipo" aria-labelledby="tEquipo">
+      <h2 class="panel__titulo" id="tEquipo">En este look</h2>
+      <div class="ranuras" id="ranuras"></div>
+      <h2 class="panel__titulo panel__titulo--sec" id="tLooks">Looks guardados</h2>
+      <ul class="looks" id="looks" aria-labelledby="tLooks"></ul>
+    </section>
+
+    <section class="visor visor--oscuro" id="visor" aria-label="Maniquí 3D. Arrastra para girarlo.">
+      <div class="visor__ficha" aria-live="polite">
+        <span class="micro" id="fichaCodigo">Look actual</span>
+        <strong class="visor__look" id="fichaNombre">Sin guardar</strong>
+      </div>
+      <div class="visor__marcas" id="marcas"></div>
+      <p class="visor__ayuda micro">Arrastra una prenda al maniquí · Arrastra el fondo para girar</p>
+      <button class="btn-icono visor__reset" id="btnVista" type="button" aria-label="Centrar vista">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>
+      </button>
+    </section>
+
+    <section class="panel armario" aria-labelledby="tArmario">
+      <div class="armario__cabecera">
+        <h2 class="panel__titulo" id="tArmario">Armario</h2>
+        <div class="capacidad">
+          <span class="capacidad__texto num" id="contador"></span>
+          <span class="capacidad__barra" aria-hidden="true"><span id="barraCapacidad"></span></span>
+        </div>
+      </div>
+      <div class="filtros" role="group" aria-label="Filtrar por zona">
+        <span class="filtros__indicador" aria-hidden="true"></span>
+        <button type="button" class="filtro is-activo" data-filtro="todo">Todo</button>
+        <button type="button" class="filtro" data-filtro="torso">Torso</button>
+        <button type="button" class="filtro" data-filtro="piernas">Piernas</button>
+        <button type="button" class="filtro" data-filtro="pies">Pies</button>
+      </div>
+      <div class="detalle" id="detalle" hidden></div>
+      <ul class="rejilla" id="rejilla"></ul>
+    </section>
+  </main>
+
+  <dialog class="dialogo" id="dlgSubir" aria-labelledby="tSubir">
+    <form id="formSubir" method="dialog">
+      <h2 class="titulo-panel" id="tSubir">Nueva prenda</h2>
+      <label class="foto" id="zonaFoto">
+        <input type="file" id="inFoto" accept="image/*">
+        <canvas id="previa" hidden></canvas>
+        <span class="foto__texto" id="fotoTexto">Elige o suelta una foto<br><small>Mejor sobre fondo liso</small></span>
+      </label>
+      <label class="check"><input type="checkbox" id="inFondo" checked> Quitar el fondo automáticamente</label>
+      <fieldset class="zonas">
+        <legend>Parte del cuerpo</legend>
+        <label><input type="radio" name="zona" value="torso" checked><span>Torso</span></label>
+        <label><input type="radio" name="zona" value="piernas"><span>Piernas</span></label>
+        <label><input type="radio" name="zona" value="pies"><span>Pies</span></label>
+      </fieldset>
+      <label class="campo">Tipo <select id="inTipo"></select></label>
+      <label class="campo">Nombre <input id="inNombre" maxlength="32" required placeholder="Ej.: Sudadera gris"></label>
+      <p class="error" id="errorSubir" role="alert"></p>
+      <div class="acciones">
+        <button type="button" class="btn" id="btnCancelar">Cancelar</button>
+        <button type="submit" class="btn-primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialogo" id="dlgCuenta" aria-labelledby="tCuenta">
+    <form id="formCuenta">
+      <h2 class="titulo-panel" id="tCuenta">Tu cuenta</h2>
+      <fieldset class="cuenta" id="cuentaFuera">
+        <p class="cuenta__texto">Guarda tu armario en la nube y ábrelo desde cualquier dispositivo.</p>
+        <div class="zonas zonas--dos" role="radiogroup" aria-label="Qué quieres hacer">
+          <label><input type="radio" name="modo" value="entrar" checked><span>Entrar</span></label>
+          <label><input type="radio" name="modo" value="registro"><span>Crear cuenta</span></label>
+        </div>
+        <label class="campo">Correo <input type="email" id="inCorreo" autocomplete="email" required placeholder="tu@correo.com"></label>
+        <label class="campo">Contraseña <input type="password" id="inClave" autocomplete="current-password" minlength="6" required></label>
+      </fieldset>
+      <div class="cuenta" id="cuentaDentro" hidden>
+        <p class="cuenta__texto">Has entrado como <strong id="cuentaCorreo"></strong>. Tus prendas, conjuntos y lo que llevas puesto se guardan en tu cuenta.</p>
+      </div>
+      <p class="error" id="cuentaMensaje" role="alert"></p>
+      <div class="acciones">
+        <button type="button" class="btn" id="btnCerrarCuenta">Cerrar</button>
+        <button type="submit" class="btn-primario" id="btnCuentaAccion">Entrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialogo" id="dlgLook" aria-labelledby="tLook">
+    <form id="formLook">
+      <h2 class="titulo-panel" id="tLook">Guardar look</h2>
+      <div class="look-previa" id="lookPrevia" aria-hidden="true"></div>
+      <label class="campo">Nombre del look <input id="inLook" maxlength="24" required autocomplete="off" placeholder="Ej.: Domingo de lluvia"></label>
+      <p class="error is-ok" id="lookMensaje" role="status"></p>
+      <div class="acciones">
+        <button type="button" class="btn" id="btnCancelarLook">Cancelar</button>
+        <button type="submit" class="btn-primario">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialogo dialogo--pregunta" id="dlgPregunta" aria-labelledby="preguntaTexto">
+    <form method="dialog">
+      <p class="pregunta__texto" id="preguntaTexto"></p>
+      <div class="acciones">
+        <button class="btn" value="no">Cancelar</button>
+        <button class="btn-primario" value="si" id="preguntaSi">Aceptar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <p class="aviso" id="aviso" role="status" aria-live="polite"></p>
+</body>
+</html>
