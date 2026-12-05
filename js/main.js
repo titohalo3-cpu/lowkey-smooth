@@ -225,7 +225,7 @@ function pintarArmario() {
         data-id="${p.id}" aria-label="${esc(p.nombre)}, ${TIPOS[p.zona][p.tipo]}${equipados.has(p.id) ? ', puesta' : ''}">
         <span class="item__foto"><img src="${estado.urls.get(p.id)}" alt="" draggable="false"><span class="item__codigo" aria-hidden="true">${CODIGO[p.zona]}-${String((cuenta[p.zona] = (cuenta[p.zona] ?? 0) + 1)).padStart(2, '0')}</span></span>
         <span class="item__nombre">${esc(p.nombre)}</span>
-        <span class="item__tipo">${equipados.has(p.id) ? 'Puesta · ' : ''}${TIPOS[p.zona][p.tipo]}</span>
+        <span class="item__tipo">${TIPOS[p.zona][p.tipo]}</span>
       </button></li>`);
   // Huecos libres como en un alijo: completan la fila y dejan una fila más a la vista
   const vacias = lista.length ? ((3 - (lista.length % 3)) % 3) + 3 : 6;
@@ -240,7 +240,7 @@ function pintarDetalle() {
   const puesto = estado.equipado[p.zona] === p.id;
   el.innerHTML = `<img src="${estado.urls.get(p.id)}" alt="">
     <div><h3>${esc(p.nombre)}</h3>
-      <p>${TIPOS[p.zona][p.tipo]} · ${NOMBRE_ZONA[p.zona]}</p>
+      <p>${TIPOS[p.zona][p.tipo]}, ${NOMBRE_ZONA[p.zona].toLowerCase()}</p>
       <p><span class="muestra" style="background:${p.color}"></span>${p.color}</p></div>
     <div class="detalle__acciones">
       <button type="button" class="btn btn--claro" data-accion="${puesto ? 'quitar' : 'equipar'}">${puesto ? 'Quitar' : 'Ponerla'}</button>
@@ -315,7 +315,6 @@ document.querySelector('.filtros').addEventListener('click', (e) => {
     b.classList.toggle('is-activo', b === boton);
     b.setAttribute('aria-pressed', b === boton);
   });
-  moverIndicador();
   pintarArmario();
   // Entrada escalonada de las fichas al cambiar de filtro
   $('#rejilla').classList.remove('is-entrando');
@@ -323,17 +322,8 @@ document.querySelector('.filtros').addEventListener('click', (e) => {
   $('#rejilla').classList.add('is-entrando');
 });
 
-// Pastilla que se desliza bajo el filtro activo (con muelle)
-function moverIndicador() {
-  const activo = document.querySelector('.filtro.is-activo');
-  const ind = document.querySelector('.filtros__indicador');
-  if (!activo || !ind) return;
-  ind.style.translate = `${activo.offsetLeft}px 0`;
-  ind.style.width = `${activo.offsetWidth}px`;
-}
-new ResizeObserver(moverIndicador).observe(document.querySelector('.filtros'));
 
-// Cuántas prendas hay en cada filtro (cifras técnicas en mono)
+// Cuántas prendas hay en cada filtro
 function contarFiltros() {
   for (const b of document.querySelectorAll('.filtro')) {
     const z = b.dataset.filtro;
@@ -342,7 +332,6 @@ function contarFiltros() {
     if (!el) { el = document.createElement('span'); el.className = 'filtro__n'; b.append(el); }
     el.textContent = n;
   }
-  moverIndicador();
 }
 
 $('#btnVista').addEventListener('click', () => maniqui.resetVista());

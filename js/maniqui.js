@@ -278,7 +278,7 @@ export function crearManiqui(contenedor) {
     escena.add(raiz);
 
     const brillo = new THREE.MeshBasicMaterial({
-      color: 0x1c5d8c, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4,
+      color: 0x8fdca4, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4,
     });
     for (const [zona, tipo] of Object.entries(PLANTILLA_RESALTE)) {
       resaltes[zona] = (porTipo[tipo] ?? []).filter((m) => m.isSkinnedMesh).map((m) => {
