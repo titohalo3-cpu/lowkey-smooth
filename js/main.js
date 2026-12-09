@@ -336,6 +336,48 @@ function contarFiltros() {
 
 $('#btnVista').addEventListener('click', () => maniqui.resetVista());
 
+/* ---------- Modo claro y oscuro ---------- */
+const raiz = document.documentElement;
+const sistemaOscuro = matchMedia('(prefers-color-scheme: dark)');
+function ponerTema(tema, guardar) {
+  raiz.dataset.tema = tema;
+  const oscuro = tema === 'oscuro';
+  $('#btnTema').setAttribute('aria-label', oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+  $('#colorTema').content = oscuro ? '#191715' : '#f7f5f1';
+  if (guardar) try { localStorage.setItem('taquilla-tema', tema); } catch {}
+}
+ponerTema(raiz.dataset.tema || 'claro', false);
+$('#btnTema').addEventListener('click', () => ponerTema(raiz.dataset.tema === 'oscuro' ? 'claro' : 'oscuro', true));
+// Sin preferencia guardada, sigue los cambios del sistema
+sistemaOscuro.addEventListener('change', (e) => {
+  let guardado = null;
+  try { guardado = localStorage.getItem('taquilla-tema'); } catch {}
+  if (!guardado) ponerTema(e.matches ? 'oscuro' : 'claro', false);
+});
+
+/* ---------- Vista a pantalla completa: el maniquí solo gira aquí ---------- */
+const visor = $('#visor');
+const AYUDA = {
+  quieto: 'Suelta una prenda sobre el maniquí. Púlsalo para verlo en grande y girarlo.',
+  libre: 'Arrastra para girarlo y usa la rueda o dos dedos para acercarte.',
+};
+function vistaAmplia(si) {
+  if (visor.classList.contains('is-amplio') === si) return;
+  visor.classList.toggle('is-amplio', si);
+  document.body.classList.toggle('vista-abierta', si);
+  maniqui.libre(si);
+  $('#visorAyuda').textContent = AYUDA[si ? 'libre' : 'quieto'];
+  (si ? $('#btnCerrarVista') : $('#btnAmpliar')).focus({ preventScroll: true });
+}
+$('#btnAmpliar').addEventListener('click', () => vistaAmplia(true));
+$('#btnCerrarVista').addEventListener('click', () => vistaAmplia(false));
+visor.addEventListener('click', (e) => {
+  if (e.target.classList.contains('visor__lienzo') && !visor.classList.contains('is-amplio')) vistaAmplia(true);
+});
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && visor.classList.contains('is-amplio')) vistaAmplia(false);
+});
+
 /* ---------- Arrastrar y soltar (ratón y táctil) ---------- */
 let arrastre = null;
 

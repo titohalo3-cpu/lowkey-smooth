@@ -188,10 +188,14 @@ function crearPelo(malla) {
 // Material del cuerpo que descarta los fragmentos de las regiones ocultas
 // Maniquí fantasma («ghost mannequin», como en las fotos de producto de moda): el cuerpo no se
 // ve; solo queda su silueta translúcida con un contorno cálido, y la ropa manda.
-function materialCuerpo(uOcultas) {
-  const mat = new THREE.MeshStandardMaterial({ color: 0x7d7364, roughness: 0.5, transparent: true, depthWrite: false });
+// Con soloProfundidad no pinta color: es la pasada previa que deja en el búfer de profundidad solo
+// la superficie más cercana, para que el cuerpo translúcido no deje ver lo de dentro (boca, ojos…).
+function materialCuerpo(uOcultas, soloProfundidad = false) {
+  const mat = soloProfundidad
+    ? new THREE.MeshBasicMaterial({ colorWrite: false })
+    : new THREE.MeshStandardMaterial({ color: 0x7d7364, roughness: 0.5, transparent: true, depthWrite: false });
   mat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+    if (!soloProfundidad) shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
       float contorno = pow(1.0 - abs(dot(normalize(-vViewPosition), normal)), 2.5);
       diffuseColor.a = 0.06 + 0.55 * contorno;
       outgoingLight += vec3(1.0, 0.6, 0.42) * contorno * 0.35;
@@ -228,9 +232,18 @@ export function crearManiqui(contenedor) {
   controles.maxDistance = 5;
   controles.minPolarAngle = 0.5;
   controles.maxPolarAngle = 1.75;
+  controles.enabled = false; // quieto en la mesa; solo gira en la vista a pantalla completa
 
+  // Vista libre: activa o desactiva el giro y, al salir, vuelve al encuadre de siempre
+  function libre(si) {
+    controles.enabled = si;
+    resetVista();
+  }
+
+  // En la mesa el maniquí se ve más lejos y entero; en la vista amplia, el encuadre cercano
   function resetVista() {
-    camara.position.set(0.55, 1.18, 3.55);
+    if (controles.enabled) camara.position.set(0.55, 1.18, 3.55);
+    else camara.position.set(0.7, 1.2, 4.6);
     controles.target.set(0, 0.86, 0);
     controles.update();
   }
@@ -256,6 +269,7 @@ export function crearManiqui(contenedor) {
 
   function preparar(gltf) {
     const raiz = gltf.scene;
+    let cuerpo = null;
     raiz.traverse((o) => {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
@@ -266,6 +280,7 @@ export function crearManiqui(contenedor) {
         g.setAttribute('region', clave ? g.attributes[clave] : new THREE.BufferAttribute(new Float32Array(g.attributes.position.count), 1));
         o.material = materialCuerpo(uOcultas);
         o.castShadow = false;
+        cuerpo = o;
       } else if (o.name === 'Pelo' || o.name === 'Ojos' || o.name === 'Interior') {
         o.visible = false; // el maniquí fantasma no tiene cara, pelo ni ropa interior
       } else if (o.name.startsWith('prenda_')) {
@@ -274,6 +289,17 @@ export function crearManiqui(contenedor) {
         o.visible = false;
       }
     });
+    // Pasada de profundidad del cuerpo: solo se ve su capa exterior, nunca el interior de la boca
+    if (cuerpo?.isSkinnedMesh) {
+      const pre = new THREE.SkinnedMesh(cuerpo.geometry, materialCuerpo(uOcultas, true));
+      cuerpo.parent.add(pre);
+      pre.position.copy(cuerpo.position);
+      pre.quaternion.copy(cuerpo.quaternion);
+      pre.scale.copy(cuerpo.scale);
+      pre.bind(cuerpo.skeleton, cuerpo.bindMatrix);
+      pre.frustumCulled = false;
+      pre.renderOrder = -1;
+    }
     raiz.position.y = 0.04; // de pie sobre la tarima
     escena.add(raiz);
 
@@ -429,6 +455,7 @@ export function crearManiqui(contenedor) {
     quitar: (zona) => encolar(() => quitarYa(zona)),
     resaltar,
     resetVista,
+    libre,
     anclas,
   };
 }
